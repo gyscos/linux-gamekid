@@ -5,7 +5,7 @@
 
 pkgbase=linux-gamekid
 pkgver=7.3.8.arch1
-pkgrel=1.2
+pkgrel=1.3
 pkgdesc='Linux (GameKid)'
 url='https://github.com/archlinux/linux'
 arch=(
@@ -54,7 +54,7 @@ b2sums=('5873e9fbacb6f5e5e8fbea280bd0372bc3b4dfd532716ec64910fda23191e7890e9b63e
         'SKIP'
         '3e04101dd7f3cd9f5d50f70a7d719e06be1e01e8d581c588198d43295297f4eb20ac34971860bb85515aa6169f24ecc27314debff79e3e8b15bc1c07f4de9798'
         'SKIP'
-        '9a33a57ede86e892d98a33decd0e3649a4806c95d2b17f4b63f04ddfd1207cad47bcb3eaf9f9b039644887f260bd106616044777f06382c4c5c2c6b8b32c6cec')
+        '9d17bd7296c08c40ebabd468d3e3e1167d221a79907956b11e8489297e67aa0bff32a77d47dac7c438c2746b5f1d26800a4a15b533769d368cca4195ea44e27d')
 b2sums_x86_64=('119cee1019bc9cb1f16be0ad390abc147b9998c85027063b42e28a93cb4315faa0cbeffc4554bd9ce91ff6da076818053dbad48451f9f2c525906d6fc90d2d82')
 
 # https://www.kernel.org/pub/linux/kernel/v7.x/sha256sums.asc
@@ -62,7 +62,7 @@ sha256sums=('92e118f37ec9971bb20f91144cc5907fac4af7899f60109681ce2462e0e22eec'
             'SKIP'
             'a0ec177eb3a93f03227724b7a509f2aa91f78ed25cbfa24f0758b0b8fc927133'
             'SKIP'
-            '28ed741e675856e5ebef7b51fca1bcd190eb7caaffa18ef044c3c0727c748ab4')
+            'c59239b6f6224c9d069e0c4a6761763621397550d536f0b8d6f47ab5c9ca4435')
 
 export KBUILD_BUILD_HOST=archlinux
 export KBUILD_BUILD_USER=$pkgbase
