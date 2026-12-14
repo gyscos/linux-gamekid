@@ -4,7 +4,9 @@
 # so not one still in testing): checks that the patches apply to that kernel, regenerates the
 # PKGBUILD (generate.py), commits, pushes, and has AURCache check the package, which builds the new
 # version. Does nothing when the PKGBUILD is already current and pushed, so it can run on a timer.
-# --no-push stops after the commit.
+# --no-push stops after the commit (and doesn't pull first).
+#
+# Refuses to run with local changes: commit or stash edits to the patches or generate.py first.
 #
 # Scratch files (Arch's packaging repo, a sparse checkout of Arch's kernel tree) go to
 # $LINUX_GAMEKID_WORK (default /mnt/cargo-target/linux-gamekid).
@@ -29,6 +31,13 @@ core_release() {
     mirror=$(pacman-conf -r core Server | head -1)
     curl -fsSL --retry 3 "$mirror/core.db" | bsdtar -tf - | sed -n 's|^linux-\([0-9][^/]*\)/$|\1|p'
 }
+
+cd "$here"
+if [[ -n $(git status --porcelain) ]]; then
+    echo "$here has local changes: commit or stash them first" >&2
+    exit 1
+fi
+[[ $is_push == no ]] || git pull -q --ff-only
 
 release=$(core_release)
 [[ -n $release ]] || { echo "no linux package in [core]" >&2; exit 1; }
@@ -57,10 +66,9 @@ for patch in "$here"/*.patch; do
     fi
 done
 
-cd "$here"
 ./generate.py "$work/arch" "$release" .
 makepkg --printsrcinfo >.SRCINFO
-git add -A
+git add PKGBUILD .SRCINFO config.x86_64 LICENSE LICENSES keys
 if ! git diff --cached --quiet; then
     version=$(sed -n 's/^\tpkgver = //p' .SRCINFO)-$(sed -n 's/^\tpkgrel = //p' .SRCINFO)
     git commit -q -m "$pkgbase $version (Arch linux $release)"
