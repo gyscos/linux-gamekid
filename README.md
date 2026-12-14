@@ -8,8 +8,9 @@ at boot:
   when the firmware's infoframes (GCP, AVI, SPD, vendor) differ from the driver's, rewriting them
   on the live pipe instead of doing a full modeset, which blanks the display.
 
-Everything else is Arch's package at the same release. It is built without the docs and headers
-packages, and its kernel release ends in `-gamekid`, so it installs next to `linux`.
+Everything else is Arch's package at the same release. It builds `linux-gamekid` and
+`linux-gamekid-headers` (for DKMS modules), without the docs package, and its kernel release ends
+in `-gamekid`, so it installs next to `linux`.
 
 ## Updating
 

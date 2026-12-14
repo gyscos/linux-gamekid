@@ -3,7 +3,7 @@
 
 Writes OUT_DIR/PKGBUILD (and copies the files that it needs) from Arch's linux packaging, checked
 out at release TAG (e.g. 7.3.8.arch1-1) in ARCH_PACKAGING_DIR: the same kernel, renamed linux-gamekid, with the patches in
-OUT_DIR (*.patch) applied, built without the docs and headers packages.
+OUT_DIR (*.patch) applied, built without the docs package.
 
 pkgrel is Arch's, with a suffix (1.1, 1.2...) when the generated PKGBUILD changes for the same
 Arch release (a new or changed patch), so that pacman sees an update.
@@ -57,11 +57,10 @@ def transform(arch_pkgbuild: str, tag: str, patches: list[Path]) -> str:
     text = substitute(text, r"^pkgdesc='Linux'$", f"pkgdesc='{PKGDESC}'")
     # The docs package's build dependencies (a TeX distribution among them).
     text = substitute(text, r"\n\n  # htmldocs\n(  \S+\n)+(?=\))", "\n")
-    text = substitute(text, r"^build\(\) \{\n.*?^\}$", "build() {\n  cd $_srcname\n  make all\n}")
-    text = substitute(text, r'^    "\$pkgbase-headers: [^"]*"\n', "")
-    text = substitute(text, r"^_package-headers\(\) \{\n.*?^\}\n\n", "")
+    text = substitute(text, r"^\n  make htmldocs .*?\n  local pid_docs=\$!\n", "")
+    text = substitute(text, r"^  wait \$pid_docs\n", "")
     text = substitute(text, r"^_package-docs\(\) \{\n.*?^\}\n\n", "")
-    text = substitute(text, r"^pkgname=\(\n.*?^\)$", 'pkgname=(\n  "$pkgbase"\n)')
+    text = substitute(text, r'^  "\$pkgbase-docs"\n', "")
     for patch in patches:
         content = patch.read_bytes()
         text = append_to_array(text, "source", patch.name)
