@@ -1,0 +1,79 @@
+#!/bin/bash
+# Usage: ./update [--no-push]
+# Brings PKGBUILD to Arch's current linux release (the version in [core] on this machine's mirror,
+# so not one still in testing): checks that the patches apply to that kernel, regenerates the
+# PKGBUILD (generate.py), commits, pushes, and has AURCache check the package, which builds the new
+# version. Does nothing when the PKGBUILD is already current and pushed, so it can run on a timer.
+# --no-push stops after the commit.
+#
+# Scratch files (Arch's packaging repo, a sparse checkout of Arch's kernel tree) go to
+# $LINUX_GAMEKID_WORK (default /mnt/cargo-target/linux-gamekid).
+set -euo pipefail
+
+here=$(dirname "$(realpath "$0")")
+work=${LINUX_GAMEKID_WORK:-/mnt/cargo-target/linux-gamekid}
+arch_packaging_repo=https://gitlab.archlinux.org/archlinux/packaging/packages/linux.git
+arch_kernel_repo=https://github.com/archlinux/linux.git
+pkgbase=linux-gamekid
+
+is_push=yes
+case ${1:-} in
+"") ;;
+--no-push) is_push=no ;;
+*) echo "usage: $0 [--no-push]" >&2; exit 2 ;;
+esac
+
+# Prints the linux package's version in [core], e.g. 7.3.8.arch1-1.
+core_release() {
+    local mirror
+    mirror=$(pacman-conf -r core Server | head -1)
+    curl -fsSL --retry 3 "$mirror/core.db" | bsdtar -tf - | sed -n 's|^linux-\([0-9][^/]*\)/$|\1|p'
+}
+
+release=$(core_release)
+[[ -n $release ]] || { echo "no linux package in [core]" >&2; exit 1; }
+pkgver=${release%-*}                    # 7.3.8.arch1
+kernel_tag=v${pkgver%.*}-${pkgver##*.}  # v7.3.8-arch1: Arch's kernel tree
+
+mkdir -p "$work"
+if [[ -d $work/arch ]]; then
+    git -C "$work/arch" fetch -q --tags
+else
+    git clone -q "$arch_packaging_repo" "$work/arch"
+fi
+git -C "$work/arch" -c advice.detachedHead=false checkout -q "refs/tags/$release"
+
+src=$work/src-$kernel_tag
+if [[ ! -d $src ]]; then
+    git -c advice.detachedHead=false clone -q --depth 1 --branch "$kernel_tag" --filter=blob:none --sparse \
+        "$arch_kernel_repo" "$src.part"
+    git -C "$src.part" sparse-checkout set drivers/gpu/drm/i915
+    mv "$src.part" "$src"
+fi
+for patch in "$here"/*.patch; do
+    if ! git -C "$src" apply --check "$patch"; then
+        echo "$(basename "$patch") doesn't apply to $kernel_tag: update it, then run this again" >&2
+        exit 1
+    fi
+done
+
+cd "$here"
+./generate.py "$work/arch" "$release" .
+makepkg --printsrcinfo >.SRCINFO
+git add -A
+if ! git diff --cached --quiet; then
+    version=$(sed -n 's/^\tpkgver = //p' .SRCINFO)-$(sed -n 's/^\tpkgrel = //p' .SRCINFO)
+    git commit -q -m "$pkgbase $version (Arch linux $release)"
+    echo "committed $pkgbase $version"
+else
+    echo "PKGBUILD already at Arch linux $release"
+fi
+
+[[ $is_push == yes ]] || exit 0
+if git rev-parse -q --verify '@{upstream}' >/dev/null && [[ -z $(git rev-list '@{upstream}..HEAD') ]]; then
+    echo "nothing to push"
+    exit 0
+fi
+git push -q -u origin main
+aurcli pkg update "$pkgbase"
+echo "pushed; AURCache builds it (aurcli builds watch)"

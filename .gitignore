@@ -1,0 +1,6 @@
+# makepkg, when building here
+/src/
+/pkg/
+*.tar.*
+!*.tar.*.sig
+*.log
