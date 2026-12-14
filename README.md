@@ -4,9 +4,11 @@ Arch Linux's `linux` kernel package with one patch for the GameKid, a mini-PC ga
 HDMI display loses the picture for up to ~2.6 s when the i915 driver takes over from the firmware
 at boot:
 
-- `i915-infoframe-fastset.patch`: i915 takes over the firmware's HDMI output with a fastset even
-  when the firmware's infoframes (GCP, AVI, SPD, vendor) differ from the driver's, rewriting them
-  on the live pipe instead of doing a full modeset, which blanks the display.
+- `i915-infoframe-fastset.patch`: on HDMI, a fastset may change the GCP, AVI, SPD and vendor
+  infoframes; i915 rewrites the ones that change on the live pipe instead of doing a full
+  modeset, which blanks the display. This lets i915 take over the firmware's output (which sends
+  only AVI) and lets the compositor set the "content type" property without a modeset. It is the
+  7.3 backport of the version that is meant for upstream (drm-tip).
 
 Everything else is Arch's package at the same release. It builds `linux-gamekid` and
 `linux-gamekid-headers` (for DKMS modules), without the docs package, and its kernel release ends
