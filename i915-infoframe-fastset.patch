@@ -81,10 +81,10 @@ index 7f1f5a1..a5bdc2d 100644
  		PIPE_CONF_CHECK_INFOFRAME(drm);
  		PIPE_CONF_CHECK_DP_AS_SDP(as_sdp);
 diff --git a/drivers/gpu/drm/i915/display/intel_hdmi.c b/drivers/gpu/drm/i915/display/intel_hdmi.c
-index 8a019d3..c77bdc2 100644
+index 8a019d3..add706b 100644
 --- a/drivers/gpu/drm/i915/display/intel_hdmi.c
 +++ b/drivers/gpu/drm/i915/display/intel_hdmi.c
-@@ -1226,15 +1226,128 @@ static void vlv_set_infoframes(struct intel_encoder *encoder,
+@@ -1226,15 +1226,141 @@ static void vlv_set_infoframes(struct intel_encoder *encoder,
  			      &crtc_state->infoframes.hdmi);
  }
  
@@ -101,15 +101,26 @@ index 8a019d3..c77bdc2 100644
 +u32 intel_hdmi_fastset_infoframes_mask(const struct intel_crtc_state *crtc_state)
 +{
 +	struct intel_display *display = to_intel_display(crtc_state);
++	u32 mask;
 +
 +	if (!HAS_DDI(display) ||
 +	    !intel_crtc_has_type(crtc_state, INTEL_OUTPUT_HDMI))
 +		return 0;
 +
-+	return intel_hdmi_infoframe_enable(HDMI_PACKET_TYPE_GENERAL_CONTROL) |
-+		intel_hdmi_infoframe_enable(HDMI_INFOFRAME_TYPE_AVI) |
++	mask = intel_hdmi_infoframe_enable(HDMI_INFOFRAME_TYPE_AVI) |
 +		intel_hdmi_infoframe_enable(HDMI_INFOFRAME_TYPE_SPD) |
 +		intel_hdmi_infoframe_enable(HDMI_INFOFRAME_TYPE_VENDOR);
++
++	/*
++	 * "GCP must be enabled prior to enabling TRANS_DDI_FUNC_CTL for HDMI
++	 * with bits per color not equal to 8 and disabled after disabling
++	 * TRANS_DDI_FUNC_CTL" (VIDEO_DIP_CTL). pipe_bpp is the same in the old
++	 * and the new state of a fastset.
++	 */
++	if (crtc_state->pipe_bpp == 24)
++		mask |= intel_hdmi_infoframe_enable(HDMI_PACKET_TYPE_GENERAL_CONTROL);
++
++	return mask;
 +}
 +
 +static bool infoframe_is_enabled(const struct intel_crtc_state *crtc_state,
@@ -182,6 +193,8 @@ index 8a019d3..c77bdc2 100644
 + *
 + * Turns on or off and rewrites the GCP packet and the AVI, SPD and vendor
 + * infoframes that the fastset changes, and rewrites the HDR (DRM) infoframe.
++ * intel_pipe_config_compare() only lets a fastset change those in
++ * intel_hdmi_fastset_infoframes_mask().
 + */
 +void intel_hdmi_fastset_infoframes(struct intel_atomic_state *state,
 +				   struct intel_encoder *encoder,
